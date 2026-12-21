@@ -1,6 +1,6 @@
 # Bank API
 
-A banking REST API built with **C#, ASP.NET Core and Entity Framework Core**. Customers can register, open accounts in different currencies, deposit, withdraw, and transfer money, including transfers between currencies. Every money movement leaves a permanent record.
+A banking REST API built with **C#, ASP.NET Core and Entity Framework Core**, organized in layers (Clean Architecture). Customers can register, open accounts in different currencies, deposit, withdraw, and transfer money, including transfers between currencies. Every money movement leaves a permanent record.
 
 I built this as a portfolio project to practice the parts of backend development that matter most in a banking system: data integrity, authentication, authorization, and safe handling of money.
 
@@ -25,6 +25,25 @@ I built this as a portfolio project to practice the parts of backend development
 | Password hashing | BCrypt (BCrypt.Net-Next) |
 | API documentation | OpenAPI + Swagger UI |
 
+## Project structure
+
+The solution is split into four projects. Dependencies point inward: the Domain project depends on nothing.
+
+```
+Bank_project.slnx
+├── Bank_project                 Api: controllers, Program.cs, token service, settings
+├── Bank_project.Application     DTOs, interfaces (IApplicationDbContext), currency conversion
+├── Bank_project.Domain          Entities and enums, no dependencies
+└── Bank_project.Infrastructure  EF Core DbContext, migrations, dependency registration
+```
+
+| Project | References |
+|---|---|
+| `Bank_project.Domain` | nothing |
+| `Bank_project.Application` | Domain |
+| `Bank_project.Infrastructure` | Application |
+| `Bank_project` (Api) | Application, Infrastructure |
+
 ## Getting started
 
 ### Prerequisites
@@ -37,30 +56,30 @@ I built this as a portfolio project to practice the parts of backend development
 
 1. Clone the repository:
    ```bash
-   git clone <your-repository-url>
-   cd Bank_project/Bank_project
+   git clone https://github.com/nikolozjavaxishvili/Bank_PROJECT.git
+   cd Bank_PROJECT
    ```
 
 2. Set the JWT signing key. It is **not** stored in the repository. Use any random string of at least 32 characters:
    ```bash
-   dotnet user-secrets set "Jwt:Key" "your-long-random-secret-key-at-least-32-chars"
+   dotnet user-secrets set "Jwt:Key" "your-long-random-secret-key-at-least-32-chars" --project Bank_project
    ```
 
-3. Check the connection string in `appsettings.json` (the default points to LocalDB):
+3. Check the connection string in `Bank_project/appsettings.json` (the default points to LocalDB):
    ```json
    "ConnectionStrings": {
      "DefaultConnection": "Server=(localdb)\\MSSQLLocalDB;Database=BankDb;Trusted_Connection=True;TrustServerCertificate=True"
    }
    ```
 
-4. Create the database:
+4. Create the database. The migrations live in the Infrastructure project, and the Api project is the startup project:
    ```bash
-   dotnet ef database update
+   dotnet ef database update --project Bank_project.Infrastructure --startup-project Bank_project
    ```
 
 5. Run the API:
    ```bash
-   dotnet run
+   dotnet run --project Bank_project
    ```
 
 6. Open Swagger at `https://localhost:<port>/swagger` (the port is printed in the console).
@@ -91,6 +110,8 @@ Accounts are identified by their **account number** in requests and responses, n
 
 ## Design decisions
 
+**Layered architecture.** Domain holds the entities and enums and depends on nothing. Application defines what the system needs (DTOs, `IApplicationDbContext`) without knowing how it is done. Infrastructure implements the database access with EF Core and SQL Server. The Api project wires everything together. Changing the database technology would not touch the Domain or Application code.
+
 **Separate DTOs from database models.** Request DTOs contain only the fields a client may send, so a client can never set a balance, status or transaction date (protection against overposting). Response DTOs contain only what is safe to show, and avoid circular references between customers and accounts.
 
 **`User` and `Customer` are separate.** A `User` is a login (email, password hash, role). A `Customer` is the person the bank holds accounts for. Authentication data stays apart from banking data, and the token carries a `customerId` claim used for ownership checks.
@@ -111,39 +132,28 @@ Accounts are identified by their **account number** in requests and responses, n
 
 **Unique indexes protect data in the database itself**, for example on emails and account numbers, not only in application code.
 
-**Concurrency control with `RowVersion`.** <!-- Keep this section only after the RowVersion step is implemented and tested. -->
-Without protection, two simultaneous withdrawals can both pass the balance check and overdraw an account. `Account` has a `RowVersion` column that SQL Server changes on every update. EF Core includes it in the `UPDATE` condition, so if another request changed the account first, the update fails and the API returns `409 Conflict` so the client can retry.
-
-## Project structure
-
-```
-Bank_project
-├── Controllers      Auth, Customers, Accounts, Transactions
-├── Models           Customer, Account, Transaction, User and enums
-├── DTOs             Request and response objects
-├── Data             DbContext and entity configuration
-├── Services         Token creation, currency conversion, claims helpers
-└── Migrations       EF Core migrations
-```
-
 ## Current limitations
 
+- **No concurrency control.** Two simultaneous withdrawals can both pass the balance check and overdraw an account. The planned fix is optimistic concurrency with a `RowVersion` column on `Account`.
+- **Business logic still lives in the controllers.** Moving it into Application services (and then into use-case handlers) is the next refactor.
 - **Exchange rates are a fixed table in code**, not a live rate service.
 - **Deposits are self-service** for the account owner. A real bank would restrict deposits to tellers or payment processors.
 - **No admin features yet.** A role exists, but there are no admin endpoints.
 - **Transaction history is not paginated.**
 - **No idempotency keys.** A client that retries a timed-out transfer could send it twice.
-- **Business logic lives in the controllers.** Moving it into a service layer is a planned refactor.
+- **No automated tests yet.**
 
-## Possible next steps
+## Roadmap
 
-- Unit tests for the transfer, withdrawal and ownership rules
-- A service layer between controllers and the database
+- Move business rules into the `Account` entity (`Deposit`, `Withdraw`) and into Application services
+- FluentValidation and a request/handler pattern for use cases
 - Global exception handling with a consistent error format
-- Idempotency keys for transfers
-- Pagination and date filtering for transaction history
-- Admin role: freeze accounts, audit log
-- Live exchange rates
+- Email verification and one-time passwords (OTP)
+- Background jobs (cleanup of expired codes, email queue)
+- Real-time transaction notifications with SignalR
+- Unit and integration tests
+- Concurrency control with `RowVersion`
+- Cleaner Swagger documentation (`ProducesResponseType`, XML comments)
 
 ## License
 
