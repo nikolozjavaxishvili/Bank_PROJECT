@@ -1,12 +1,11 @@
-﻿using Bank_project.Data;
-using Bank_project.DTO.Accaunt_DTO;
-using Bank_project.Models;
+﻿using Bank_project.Infrastructure.Persistence;
 using Bank_project.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using static Bank_project.Models.Accaunt_;
-
+using Bank_project.Application.DTOs.Accounts;
+using Bank_project.Domain.Entities;
+using Bank_project.Domain.Enums;
 namespace Bank_project.Controllers
 {
     [Authorize]
@@ -14,11 +13,11 @@ namespace Bank_project.Controllers
     [ApiController]
     public class AccountsController : ControllerBase
     {
-        private readonly Bank_DB_Context _context;
+        private readonly BankDbContext _context;
 
         private static readonly string[] AllowedCurrencies = { "USD", "EUR", "GEL" };
 
-        public AccountsController(Bank_DB_Context context)
+        public AccountsController(BankDbContext context)
         {
             _context = context;
         }
@@ -33,7 +32,7 @@ namespace Bank_project.Controllers
                 return BadRequest("Currency not supported.");
             }
 
-            var account = new Accaunt_
+            var account = new Account
             {
                 AccountNumber = GenerateAccountNumber(),
                 Type = request.Type,
@@ -81,7 +80,7 @@ namespace Bank_project.Controllers
             return Random.Shared.NextInt64(1_000_000_000, 10_000_000_000).ToString();
         }
 
-        private static AccountResponse ToResponse(Accaunt_ account)
+        private static AccountResponse ToResponse(Account account)
         {
             return new AccountResponse
             {

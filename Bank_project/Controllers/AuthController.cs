@@ -1,7 +1,7 @@
-﻿using Bank_project.Data;
-using Bank_project.DTO.AuthDTO;
-using Bank_project.DTO;
-using Bank_project.Models;
+﻿using Bank_project.Application.DTOs.Auth;
+using Bank_project.Domain.Entities;
+using Bank_project.Domain.Enums;
+using Bank_project.Infrastructure.Persistence;
 using Bank_project.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +12,10 @@ namespace Bank_project.Controllers
     [Route("api/[controller]")]
     public class AuthController : ControllerBase
     {
-        private readonly Bank_DB_Context _context;
+        private readonly BankDbContext _context;
         private readonly TokenService _tokenService;
 
-        public AuthController(Bank_DB_Context context, TokenService tokenService)
+        public AuthController(BankDbContext context, TokenService tokenService)
         {
             _context = context;
             _tokenService = tokenService;
@@ -27,7 +27,7 @@ namespace Bank_project.Controllers
             var email = request.Email.Trim().ToLowerInvariant();
 
             var emailTaken = await _context.Users.AnyAsync(u => u.Email == email)
-                || await _context.Costumers.AnyAsync(c => c.Email == email);
+                || await _context.Customers.AnyAsync(c => c.Email == email);
 
             if (emailTaken)
                 return Conflict("This email is already registered.");
@@ -42,7 +42,7 @@ namespace Bank_project.Controllers
             };
 
             // Models.User: inside a controller, plain "User" also means the logged-in person
-            var user = new Models.User
+            var user = new User
             {
                 Email = email,
                 PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.Password),
@@ -70,7 +70,7 @@ namespace Bank_project.Controllers
             return Ok(BuildResponse(user));
         }
 
-        private AuthResponse BuildResponse(Models.User user)
+        private AuthResponse BuildResponse(User user)
         {
             var (token, expiresAt) = _tokenService.CreateToken(user);
 

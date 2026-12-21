@@ -1,5 +1,8 @@
-﻿using Bank_project.Data;
-using Bank_project.DTO.Customers_DTO;
+﻿using Bank_project.Application.DTOs.Customers;
+using Bank_project.Application.Services;
+using Bank_project.Domain.Entities;
+using Bank_project.Domain.Enums;
+using Bank_project.Infrastructure.Persistence;
 using Bank_project.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -11,9 +14,9 @@ namespace Bank_project.Controllers
     [ApiController]
     public class CustomersController : ControllerBase
     {
-        private readonly Bank_DB_Context _context;
+        private readonly BankDbContext _context;
 
-        public CustomersController(Bank_DB_Context context)
+        public CustomersController(BankDbContext context)
         {
             _context = context;
         }
@@ -21,7 +24,7 @@ namespace Bank_project.Controllers
         [HttpGet("me")]
         public async Task<ActionResult<CustomerResponse>> GetMe()
         {
-            var customer = await _context.Costumers.FindAsync(User.GetCustomerId());
+            var customer = await _context.Customers.FindAsync(User.GetCustomerId());
 
             if (customer == null)
             {

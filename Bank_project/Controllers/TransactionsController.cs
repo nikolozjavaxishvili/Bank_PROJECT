@@ -1,14 +1,12 @@
-﻿using Bank_project.Data;
-using Bank_project.DTO;
-using Bank_project.DTO.TransactionDTO;
-using Bank_project.Models;
+﻿using Bank_project.Application.DTOs.Transactions;
+using Bank_project.Application.Services;
+using Bank_project.Domain.Entities;
+using Bank_project.Domain.Enums;
+using Bank_project.Infrastructure.Persistence;
 using Bank_project.Services;
-using Bank_projectDTO.TransactionDTO;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using static Bank_project.Models.Accaunt_;
-using static Bank_project.Models.Transaction;
 
 namespace Bank_project.Controllers
 {
@@ -17,9 +15,9 @@ namespace Bank_project.Controllers
     [Route("api/[controller]")]
     public class TransactionsController : ControllerBase
     {
-        private readonly Bank_DB_Context _context;
+        private readonly BankDbContext _context;
 
-        public TransactionsController(Bank_DB_Context context)
+        public TransactionsController(BankDbContext context)
         {
             _context = context;
         }

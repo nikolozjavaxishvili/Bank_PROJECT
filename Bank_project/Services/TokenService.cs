@@ -1,9 +1,9 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using System.Text;
-using Bank_project.Models;
 using Microsoft.IdentityModel.Tokens;
-
+using Bank_project.Application.DTOs;
+using Bank_project.Domain.Entities;
 namespace Bank_project.Services
 {
     public class TokenService
